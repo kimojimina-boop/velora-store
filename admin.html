@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VELORA | لوحة الإدارة</title>
+  <style>
+    :root{--ink:#24211f;--muted:#77716b;--paper:#f7f4ef;--card:#fff;--line:#e7e0d7;--gold:#b69a70;--danger:#a43d35}
+    *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Tahoma,sans-serif}
+    header{background:#211f1d;color:#fff;padding:22px 18px;text-align:center}
+    header h1{margin:0;letter-spacing:5px;font-size:25px;font-weight:500} header p{margin:8px 0 0;color:#d8c8b1;font-size:13px}
+    main{max-width:1050px;margin:26px auto;padding:0 14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 5px 18px #3327190a}
+    h2{font-size:18px;margin:0 0 16px;font-weight:600}
+    label{display:block;font-size:13px;margin:0 0 7px;color:#5e5750}
+    input,textarea,select{width:100%;border:1px solid #ddd5cb;border-radius:9px;padding:12px;font:inherit;background:#fff;color:var(--ink);margin-bottom:14px}
+    textarea{min-height:78px;resize:vertical}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+    button{border:0;border-radius:9px;padding:11px 17px;font:inherit;cursor:pointer;background:#282522;color:#fff}
+    button.gold{background:var(--gold);color:#211f1d} button.light{background:#eee9e2;color:#302b26}
+    button.red{background:var(--danger)} button:disabled{opacity:.55;cursor:wait}
+    .actions{display:flex;gap:9px;flex-wrap:wrap}
+    .muted{color:var(--muted);font-size:13px;line-height:1.7}
+    #status{padding:10px 12px;border-radius:8px;background:#f1eee9;margin:12px 0;font-size:13px;white-space:pre-wrap}
+    .hidden{display:none!important}
+    .table-wrap{overflow-x:auto} table{width:100%;border-collapse:collapse;min-width:620px}
+    th,td{padding:12px 9px;text-align:right;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+    th{color:#766b5d;font-weight:600;background:#faf8f5}
+    .product-img{width:48px;height:48px;object-fit:cover;border-radius:7px;background:#eee}
+    .pill{font-size:11px;padding:4px 8px;border-radius:20px;background:#eee9e2}
+    .small-btn{padding:7px 10px;font-size:12px;margin:2px}
+    @media(max-width:620px){main{margin:15px auto}.card{padding:15px}.grid{grid-template-columns:1fr}header h1{font-size:22px}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>VELORA</h1>
+  <p>لوحة إدارة المنتجات</p>
+</header>
+<main>
+  <section class="card" id="loginCard">
+    <h2>تسجيل الدخول</h2>
+    <p class="muted">استخدمي البريد الإلكتروني وكلمة المرور اللذين أنشأتِهما في Supabase Authentication.</p>
+    <label for="email">البريد الإلكتروني</label>
+    <input id="email" type="email" autocomplete="username" placeholder="name@example.com">
+    <label for="password">كلمة المرور</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+    <button id="loginBtn" class="gold">دخول إلى لوحة الإدارة</button>
+    <div id="loginStatus" class="muted" role="status"></div>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="card">
+      <div class="actions" style="justify-content:space-between;align-items:center">
+        <div><h2 style="margin:0">منتجات VELORA</h2><div class="muted">أضيفي المنتجات أو عدّليها أو احذفيها.</div></div>
+        <button id="logoutBtn" class="light">تسجيل الخروج</button>
+      </div>
+    </div>
+    <section class="card">
+      <h2 id="formTitle">إضافة منتج جديد</h2>
+      <form id="productForm">
+        <input type="hidden" id="productId">
+        <div class="grid">
+          <div><label for="name">اسم المنتج *</label><input id="name" required maxlength="120" placeholder="اسم المنتج"></div>
+          <div><label for="price">السعر *</label><input id="price" required type="number" min="0" step="0.01" placeholder="مثال: 29.99"></div>
+          <div><label for="category">القسم</label>
+            <select id="category">
+              <option value="Beauty & Care">Beauty & Care</option><option value="Fashion & Accessories">Fashion & Accessories</option>
+              <option value="Home & Living">Home & Living</option><option value="Smart Tech">Smart Tech</option>
+              <option value="Travel">Travel</option><option value="Pets">Pets</option>
+            </select>
+          </div>
+          <div><label for="image_url">رابط صورة المنتج</label><input id="image_url" type="url" placeholder="https://..."></div>
+        </div>
+        <label for="description">وصف المنتج</label><textarea id="description" placeholder="اكتبي وصفاً مختصراً"></textarea>
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:16px"><input id="is_active" type="checkbox" checked style="width:auto;margin:0"> المنتج نشط ويظهر ضمن المنتجات المتاحة</label>
+        <div class="actions">
+          <button type="submit" id="saveBtn" class="gold">حفظ المنتج</button>
+          <button type="button" id="cancelBtn" class="light hidden">إلغاء التعديل</button>
+          <button type="button" id="refreshBtn" class="light">تحديث القائمة</button>
+        </div>
+      </form>
+      <div id="status" role="status">سجّلي الدخول لعرض المنتجات.</div>
+    </section>
+    <section class="card">
+      <h2>قائمة المنتجات</h2>
+      <div class="table-wrap">
+        <table><thead><tr><th>الصورة</th><th>المنتج</th><th>السعر</th><th>القسم</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+        <tbody id="productsBody"><tr><td colspan="6" class="muted">لا توجد بيانات بعد.</td></tr></tbody></table>
+      </div>
+    </section>
+  </section>
+  <p class="muted" style="text-align:center">VELORA · Admin access is protected by Supabase authentication and database policies.</p>
+</main>
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+  const SUPABASE_URL = 'https://znfczujenvudutgbsyib.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_gtFWVEoPn_cgyyf277rG0g_BFfzV4I0';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = (id) => document.getElementById(id);
+  const loginCard = $('loginCard'), dashboard = $('dashboard');
+  const setLoginMessage = (message) => $('loginStatus').textContent = message;
+  const setStatus = (message) => $('status').textContent = message;
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  async function showSession(session) {
+    const signedIn = !!session;
+    loginCard.classList.toggle('hidden', signedIn);
+    dashboard.classList.toggle('hidden', !signedIn);
+    if (signedIn) await loadProducts();
+  }
+
+  async function login() {
+    const email = $('email').value.trim(), password = $('password').value;
+    if (!email || !password) { setLoginMessage('أدخلي البريد الإلكتروني وكلمة المرور.'); return; }
+    $('loginBtn').disabled = true; setLoginMessage('جارٍ تسجيل الدخول...');
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    $('loginBtn').disabled = false;
+    if (error) { setLoginMessage('تعذّر تسجيل الدخول: ' + error.message); return; }
+    setLoginMessage('');
+    await showSession(data.session);
+  }
+
+  async function loadProducts() {
+    setStatus('جارٍ تحميل المنتجات...');
+    const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+    if (error) {
+      setStatus('لم نتمكن من تحميل المنتجات: ' + error.message + '\nتحققي من تفعيل Data API وسياسات الوصول لجدول products.');
+      $('productsBody').innerHTML = '<tr><td colspan="6">تعذّر تحميل المنتجات.</td></tr>';
+      return;
+    }
+    if (!data.length) {
+      $('productsBody').innerHTML = '<tr><td colspan="6" class="muted">لا توجد منتجات بعد. يمكنك إضافة أول منتج من النموذج أعلاه.</td></tr>';
+      setStatus('تم الاتصال بقاعدة البيانات. لا توجد منتجات محفوظة حالياً.');
+      return;
+    }
+    $('productsBody').innerHTML = data.map(p => `
+      <tr>
+        <td>${p.image_url ? `<img class="product-img" src="${escapeHtml(p.image_url)}" alt="">` : '<span class="pill">بدون صورة</span>'}</td>
+        <td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.price)}</td><td>${escapeHtml(p.category)}</td>
+        <td><span class="pill">${p.is_active ? 'نشط' : 'مخفي'}</span></td>
+        <td><button class="small-btn light" data-edit="${escapeHtml(p.id)}">تعديل</button><button class="small-btn red" data-delete="${escapeHtml(p.id)}">حذف</button></td>
+      </tr>`).join('');
+    $('productsBody').querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => editProduct(data.find(p => String(p.id) === btn.dataset.edit))));
+    $('productsBody').querySelectorAll('[data-delete]').forEach(btn => btn.addEventListener('click', () => deleteProduct(btn.dataset.delete)));
+    setStatus(`تم تحميل ${data.length} منتج/منتجات بنجاح.`);
+  }
+
+  function editProduct(p) {
+    if (!p) return;
+    $('productId').value = p.id; $('name').value = p.name ?? ''; $('price').value = p.price ?? '';
+    $('category').value = p.category ?? 'Beauty & Care'; $('image_url').value = p.image_url ?? '';
+    $('description').value = p.description ?? ''; $('is_active').checked = p.is_active !== false;
+    $('formTitle').textContent = 'تعديل المنتج'; $('saveBtn').textContent = 'حفظ التعديلات';
+    $('cancelBtn').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function resetForm() {
+    $('productForm').reset(); $('productId').value = ''; $('is_active').checked = true;
+    $('formTitle').textContent = 'إضافة منتج جديد'; $('saveBtn').textContent = 'حفظ المنتج';
+    $('cancelBtn').classList.add('hidden');
+  }
+
+  async function saveProduct(event) {
+    event.preventDefault();
+    const id = $('productId').value;
+    const product = {
+      name: $('name').value.trim(), price: Number($('price').value),
+      category: $('category').value, image_url: $('image_url').value.trim() || null,
+      description: $('description').value.trim() || null, is_active: $('is_active').checked
+    };
+    if (!product.name || !Number.isFinite(product.price) || product.price < 0) { setStatus('تحققي من اسم المنتج والسعر.'); return; }
+    $('saveBtn').disabled = true; setStatus('جارٍ حفظ المنتج...');
+    const result = id
+      ? await supabase.from('products').update(product).eq('id', id)
+      : await supabase.from('products').insert(product);
+    $('saveBtn').disabled = false;
+    if (result.error) { setStatus('لم يتم الحفظ: ' + result.error.message); return; }
+    resetForm(); setStatus('تم حفظ المنتج بنجاح.'); await loadProducts();
+  }
+
+  async function deleteProduct(id) {
+    if (!confirm('هل أنتِ متأكدة من حذف هذا المنتج؟')) return;
+    setStatus('جارٍ حذف المنتج...');
+    const { error } = await supabase.from('products').delete().eq('id', id);
+    if (error) { setStatus('لم يتم الحذف: ' + error.message); return; }
+    setStatus('تم حذف المنتج.'); await loadProducts();
+  }
+
+  $('loginBtn').addEventListener('click', login);
+  $('password').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  $('logoutBtn').addEventListener('click', async () => { await supabase.auth.signOut(); resetForm(); await showSession(null); });
+  $('productForm').addEventListener('submit', saveProduct);
+  $('cancelBtn').addEventListener('click', resetForm);
+  $('refreshBtn').addEventListener('click', loadProducts);
+
+  const { data: { session } } = await supabase.auth.getSession();
+  await showSession(session);
+  supabase.auth.onAuthStateChange((_event, nextSession) => { showSession(nextSession); });
+</script>
+</body>
+</html>
