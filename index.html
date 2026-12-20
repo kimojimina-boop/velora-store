@@ -48,6 +48,8 @@
     .products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
     .product{background:var(--ivory);padding-bottom:15px;min-width:0}
     .product img{width:100%;aspect-ratio:4/5;display:block;object-fit:cover;background:var(--beige)}
+    .product-placeholder{width:100%;aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;background:var(--beige);color:#a99b86;font-family:"Playfair Display",Georgia,serif;font-size:26px;letter-spacing:5px}
+    .product-description{font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 10px}
     .product-info{padding:14px}
     .product-category{font-size:9px;color:var(--champagne);letter-spacing:1px;text-transform:uppercase}
     .product h3{font-family:"Playfair Display",Georgia,serif;font-size:17px;font-weight:400;margin:7px 0 10px}
@@ -176,94 +178,131 @@
     <p class="cart-note">This is a demonstration shopping bag. Online payment, checkout and real orders are not activated yet.</p>
   </aside>
 
-  <script>
-    const products = [
-      {name:"Radiance Beauty Set",category:"Beauty & Care",price:29,image:"https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=600&q=80"},
-      {name:"Daily Skin Essentials",category:"Beauty & Care",price:35,image:"https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?auto=format&fit=crop&w=600&q=80"},
-      {name:"Signature Shoulder Bag",category:"Fashion & Accessories",price:59,image:"https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=600&q=80"},
-      {name:"Everyday Sunglasses",category:"Fashion & Accessories",price:24,image:"https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=600&q=80"},
-      {name:"Soft Living Decor",category:"Home & Living",price:42,image:"https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=600&q=80"},
-      {name:"Minimal Table Lamp",category:"Home & Living",price:48,image:"https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=600&q=80"},
-      {name:"Wireless Headphones",category:"Smart Tech",price:69,image:"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80"},
-      {name:"Smart Desk Essentials",category:"Smart Tech",price:39,image:"https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=600&q=80"},
-      {name:"Weekend Travel Bag",category:"Travel",price:75,image:"https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=600&q=80"},
-      {name:"Travel Organizer",category:"Travel",price:22,image:"https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=600&q=80"},
-      {name:"Pet Comfort Bed",category:"Pets",price:45,image:"https://images.unsplash.com/photo-1541599540903-216a46ca1dc0?auto=format&fit=crop&w=600&q=80"},
-      {name:"Pet Daily Essentials",category:"Pets",price:19,image:"https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=600&q=80"}
-    ];
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    let activeCategory = "All";
+    const SUPABASE_URL = 'https://znfczujenvudutgbsyib.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gtFWVEoPn_cgyyf277rG0g_BFfzV4I0';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    let products = [];
+    let activeCategory = 'All';
     let cart = [];
 
-    function renderProducts(){
-      const query = document.getElementById("search").value.trim().toLowerCase();
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+      }[char]));
+    }
+
+    async function loadProducts() {
+      const container = document.getElementById('products');
+      container.innerHTML = '<p class="empty">Loading the collection...</p>';
+      const { data, error } = await supabase
+        .from('products')
+        .select('Id, name, price, image_url, category, description, is_active')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('VELORA product loading error:', error);
+        container.innerHTML = '<p class="empty">We could not load the collection right now. Please refresh the page.</p>';
+        return;
+      }
+
+      products = (data || []).map(row => ({
+        id: row.Id,
+        name: row.name || 'VELORA Product',
+        category: row.category || 'Other',
+        price: Number(row.price) || 0,
+        image: row.image_url || '',
+        description: row.description || ''
+      }));
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const query = document.getElementById('search').value.trim().toLowerCase();
       const filtered = products.filter(product =>
-        (activeCategory === "All" || product.category === activeCategory) &&
+        (activeCategory === 'All' || product.category === activeCategory) &&
         (product.name.toLowerCase().includes(query) || product.category.toLowerCase().includes(query))
       );
-      const container = document.getElementById("products");
-      if(!filtered.length){
-        container.innerHTML = '<p class="empty">No products found. Try another search.</p>';
+      const container = document.getElementById('products');
+      if (!filtered.length) {
+        container.innerHTML = '<p class="empty">No products found. Add products from the VELORA Admin page.</p>';
         return;
       }
       container.innerHTML = filtered.map(product => {
         const index = products.indexOf(product);
+        const imageMarkup = product.image
+          ? `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+          : '';
         return `<article class="product">
-          <img src="${product.image}" alt="${product.name}" loading="lazy">
+          ${imageMarkup}
+          <div class="product-placeholder" style="${product.image ? 'display:none;' : ''}">VELORA</div>
           <div class="product-info">
-            <div class="product-category">${product.category}</div>
-            <h3>${product.name}</h3>
+            <div class="product-category">${escapeHTML(product.category)}</div>
+            <h3>${escapeHTML(product.name)}</h3>
+            ${product.description ? `<p class="product-description">${escapeHTML(product.description)}</p>` : ''}
             <div class="product-bottom"><span>$${product.price.toFixed(2)}</span><span>VELORA</span></div>
             <button class="add-button" onclick="addToCart(${index})">ADD TO BAG</button>
           </div>
         </article>`;
-      }).join("");
+      }).join('');
     }
 
-    function filterProducts(category, button){
+    function filterProducts(category, button) {
       activeCategory = category;
-      document.querySelectorAll(".filters button").forEach(item => item.classList.remove("active"));
-      if(button) button.classList.add("active");
+      document.querySelectorAll('.filters button').forEach(item => item.classList.remove('active'));
+      if (button) button.classList.add('active');
       else {
-        const match = [...document.querySelectorAll(".filters button")].find(item =>
+        const match = [...document.querySelectorAll('.filters button')].find(item =>
           item.textContent.trim().toLowerCase() === category.toLowerCase()
         );
-        if(match) match.classList.add("active");
+        if (match) match.classList.add('active');
       }
       renderProducts();
     }
 
-    function addToCart(index){
+    function addToCart(index) {
+      if (!products[index]) return;
       cart.push(products[index]);
       updateCart();
     }
 
-    function removeFromCart(index){
-      cart.splice(index,1);
+    function removeFromCart(index) {
+      cart.splice(index, 1);
       updateCart();
     }
 
-    function updateCart(){
-      document.getElementById("cart-count").textContent = cart.length;
-      document.getElementById("cart-items").innerHTML = cart.length
-        ? cart.map((item,index) => `<div class="cart-item"><span>${item.name}<br>$${item.price.toFixed(2)}</span><button onclick="removeFromCart(${index})">REMOVE</button></div>`).join("")
+    function updateCart() {
+      document.getElementById('cart-count').textContent = cart.length;
+      document.getElementById('cart-items').innerHTML = cart.length
+        ? cart.map((item, index) => `<div class="cart-item"><span>${escapeHTML(item.name)}<br>$${item.price.toFixed(2)}</span><button onclick="removeFromCart(${index})">REMOVE</button></div>`).join('')
         : '<p class="empty">Your bag is currently empty.</p>';
-      const total = cart.reduce((sum,item) => sum + item.price,0);
-      document.getElementById("cart-total").textContent = "$" + total.toFixed(2);
+      const total = cart.reduce((sum, item) => sum + item.price, 0);
+      document.getElementById('cart-total').textContent = '$' + total.toFixed(2);
     }
 
-    function openCart(){
-      document.getElementById("cart").classList.add("open");
-      document.getElementById("overlay").classList.add("show");
+    function openCart() {
+      document.getElementById('cart').classList.add('open');
+      document.getElementById('overlay').classList.add('show');
     }
 
-    function closeCart(){
-      document.getElementById("cart").classList.remove("open");
-      document.getElementById("overlay").classList.remove("show");
+    function closeCart() {
+      document.getElementById('cart').classList.remove('open');
+      document.getElementById('overlay').classList.remove('show');
     }
 
-    renderProducts();
+    window.renderProducts = renderProducts;
+    window.filterProducts = filterProducts;
+    window.addToCart = addToCart;
+    window.removeFromCart = removeFromCart;
+    window.openCart = openCart;
+    window.closeCart = closeCart;
+
     updateCart();
+    loadProducts();
   </script>
 </body>
 </html>
